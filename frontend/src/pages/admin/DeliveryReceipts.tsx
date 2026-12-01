@@ -53,6 +53,7 @@ export function DeliveryReceipts() {
   const [dateTo, setDateTo] = useState(today)
   const [search, setSearch] = useState('')
   const [busy, setBusy] = useState(false)
+  const [missingOnly, setMissingOnly] = useState(false)
 
   const { data: rows = [], isLoading } = useQuery<ReceiptOrder[]>({
     queryKey: ['delivery-receipts', dateFrom, dateTo],
@@ -64,17 +65,19 @@ export function DeliveryReceipts() {
 
   const filtered = useMemo(() => {
     const keyword = search.trim().toLowerCase()
-    if (!keyword) return rows
-    return rows.filter((row) =>
+    const base = missingOnly ? rows.filter((row) => !row.delivery_signature_url) : rows
+    if (!keyword) return base
+    return base.filter((row) =>
       [row.order_no, row.customer_name, row.customer_phone, row.dong, row.delivery_address, row.items_desc, row.driver_name]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(keyword))
     )
-  }, [rows, search])
+  }, [rows, search, missingOnly])
 
   const completedToday = filtered.filter((row) => row.delivered_at?.slice(0, 10) === today).length
   const signedCount = filtered.filter((row) => row.delivery_signature_url).length
   const photoCount = filtered.filter((row) => row.delivery_photo_url).length
+  const missingCount = rows.filter((row) => !row.delivery_signature_url).length
   const dateLabel = dateFrom === dateTo ? dateFrom : `${dateFrom} ~ ${dateTo}`
 
   async function fetchReceiptsPdf(): Promise<Blob> {
@@ -117,7 +120,6 @@ export function DeliveryReceipts() {
             배송 완료 증빙
           </div>
           <h1 className="text-2xl font-black text-gray-950">배송 수령증</h1>
-          <p className="mt-1 text-sm text-gray-500">배송 완료 내역, 현장 사진, 수령 서명을 한 화면에서 확인하고 인쇄용 PDF로 저장합니다.</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -141,7 +143,7 @@ export function DeliveryReceipts() {
         </div>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-4">
+      <div className="grid gap-3 md:grid-cols-5">
         <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
           <div className="text-xs font-semibold text-gray-400">조회 기간</div>
           <div className="mt-1 flex items-center gap-2 text-sm font-bold text-gray-900">
@@ -161,6 +163,15 @@ export function DeliveryReceipts() {
           <div className="text-xs font-semibold text-gray-400">서명 증빙</div>
           <div className="mt-1 text-xl font-black text-gray-950">{signedCount.toLocaleString()}건</div>
         </div>
+        <button
+          type="button"
+          onClick={() => setMissingOnly((v) => !v)}
+          aria-pressed={missingOnly}
+          className={`rounded-lg border p-4 text-left shadow-sm transition-colors ${missingOnly ? 'border-red-400 bg-red-50' : 'border-gray-200 bg-white hover:border-red-300'}`}
+        >
+          <div className="text-xs font-semibold text-red-500">서명 누락{missingOnly ? ' · 보는 중' : ''}</div>
+          <div className={`mt-1 text-xl font-black ${missingCount ? 'text-red-600' : 'text-gray-950'}`}>{missingCount.toLocaleString()}건</div>
+        </button>
       </div>
 
       <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
