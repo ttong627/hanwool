@@ -47,6 +47,7 @@ from app.schemas.order import (
     ResequenceRequest,
     SignatureUploadRequest,
     SingleOrderCreate,
+    valid_coords,
 )
 from app.services import order_service, sms_service
 from app.services.address_service import geocode_address as _geocode_address
@@ -2088,9 +2089,9 @@ async def batch_create_orders(
                 dong_override=dong_override,
             )
             order = await order_service.create_order(db, order_data, current_user.id, is_test=is_test)
-            if row.get("lat") and row.get("lng"):
-                order.lat = float(row["lat"])
-                order.lng = float(row["lng"])
+            coords = valid_coords(row.get("lat"), row.get("lng"))
+            if coords:
+                order.lat, order.lng = coords
                 await db.flush()
             results.append({"ok": True, "order_no": order.order_no})
         except HTTPException as e:

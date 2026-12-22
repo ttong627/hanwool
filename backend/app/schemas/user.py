@@ -52,6 +52,13 @@ class UserUpdate(BaseModel):
     is_driver: Optional[bool] = None
     birth_year: Optional[int] = None
 
+    @field_validator("name")
+    @classmethod
+    def name_max_length(cls, v: Optional[str]) -> Optional[str]:
+        if v is not None and len(v) > 50:
+            raise ValueError("이름은 50자를 초과할 수 없습니다")
+        return v
+
     @field_validator("password")
     @classmethod
     def password_min_length(cls, v: Optional[str]) -> Optional[str]:
