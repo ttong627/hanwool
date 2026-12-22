@@ -32,8 +32,8 @@ class SingleOrderCreate(BaseModel):
     item_code: Optional[str] = None
     quantity: int = Field(1, ge=1, le=999)
     request: Optional[str] = None
-    lat: Optional[float] = None
-    lng: Optional[float] = None
+    lat: Optional[float] = Field(None, ge=-90, le=90)
+    lng: Optional[float] = Field(None, ge=-180, le=180)
     dong_override: bool = False
     birth_year: Optional[int] = None  # 출생연도 (고객 기본정보)
     client_row_id: Optional[str] = None  # 직접입력 행 멱등키 — 같은 행 재저장 시 중복 대신 갱신
@@ -147,6 +147,15 @@ class BatchCreateRequest(BaseModel):
     """복수 주문 일괄 등록 — 행 내부는 소스(QR/엑셀/직접)별로 가변이라 dict 유지"""
     rows: list[dict] = Field(min_length=1)
     is_test: bool = False
+
+
+def valid_coords(lat, lng) -> Optional[tuple[float, float]]:
+    """일괄 등록 행의 좌표 — 숫자가 아니거나 범위를 벗어나면 None(주문은 살리고 좌표만 버린다)."""
+    try:
+        la, ln = float(lat), float(lng)
+    except (TypeError, ValueError):
+        return None
+    return (la, ln) if la and ln and -90 <= la <= 90 and -180 <= ln <= 180 else None
 
 
 class AddressConfirmRequest(BaseModel):
